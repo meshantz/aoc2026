@@ -80,44 +80,41 @@ def n_split(n, s):
         parts.pop()
     return parts
 
-def solve1(data: list[str]):
+def find_minimum_repeat(barcode):
+    total = len(barcode)
+    for i in range(1, total):
+        parts = n_split(i, barcode)
+        can_overlap = all(len(set(x) - UNKNOWN_SET) <= 1 for x in itertools.zip_longest(*parts, fillvalue=UNKNOWN))
+        if can_overlap:
+            return i
+    return total
+
+def verify_minimum(length, candidate):
+    parts = n_split(length, candidate)
+    explore = [''.join(set(x) - UNKNOWN_SET) for x in itertools.zip_longest(*parts, fillvalue=UNKNOWN)]
+    barcode = ''.join([x if x else UNKNOWN for x in explore])
+    return count_instructions(barcode, [length])
+
+
+def solve1(data: list[str], fn):
     return sum(count_instructions(barcode) for barcode in data)
 
 def solve2(data: list[str]):
     combined = "".join(data)
-    #print(combined)
-
-    # look for contradictions
-    total = len(combined)
-    length_options = []
-    for i in range(1, total):
-        parts = n_split(i, combined)
-        #print(f"len {i} parts", parts)
-        can_overlap = all(len(set(x) - UNKNOWN_SET) <= 1 for x in itertools.zip_longest(*parts, fillvalue=UNKNOWN))
-        if can_overlap:
-            length_options.append(i)
-
-    #print(length_options)
-
-    parts = n_split(length_options[0], combined)
-    #print(parts)
-    explore = [''.join(set(x) - UNKNOWN_SET) for x in itertools.zip_longest(*parts, fillvalue=UNKNOWN)]
-    barcode = ''.join([x if x else UNKNOWN for x in explore])
-    #print(barcode)
-    #print(barcode.count(UNKNOWN))
-    #print(len(barcode), len(combined))
-
-    return count_instructions(barcode, [length_options[0]])
+    size = find_minimum_repeat(combined)
+    return verify_minimum(size, combined)
 
 def main():
     data = load("data/04.txt")
 
-    print("Test 1a", solve1(test1.splitlines()), "expect 16")
-    print("Test 1b", solve1(test2.splitlines()), "expect 2")
-    print("Part 1", solve1(data))
+    for fn in [count_instructions, find_minimum_repeat]:
+        print(f"=== {fn.__name__} version ===")
+        print("Test 1a", solve1(test1.splitlines(), fn), "expect 16")
+        print("Test 1b", solve1(test2.splitlines(), fn), "expect 2")
+        print("Part 1", solve1(data, fn))
+        print()
 
     # even that's crunchy
-    print("Test 2a1", solve1(test3.splitlines()))
     print("Test 2a", solve2(test3.splitlines()), "expect 16")
     print("Part 2", solve2(data))
 
